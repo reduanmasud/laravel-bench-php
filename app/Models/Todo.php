@@ -13,6 +13,12 @@ class Todo extends Model
     /** @use HasFactory<TodoFactory> */
     use HasFactory;
 
+    /** The todos every runtime seeds, so search has rows to look through. */
+    public const SEED_COUNT = 10000;
+
+    /** The most todos the list shows: the newest ones, or the newest that match a search. */
+    public const PAGE_SIZE = 50;
+
     protected function casts(): array
     {
         return [

@@ -9,12 +9,38 @@ test('the home page names the runtime', function () {
         ->assertInertia(fn (Assert $page) => $page->component('Home')->where('runtime', 'Laravel PHP'));
 });
 
-test('todos are listed', function () {
-    Todo::factory()->count(3)->create();
+test('the todos table is seeded', function () {
+    expect(Todo::count())->toBe(Todo::SEED_COUNT)
+        ->and(Todo::whereNotNull('completed_at')->count())->toBe(3333)
+        ->and(Todo::find(1)->title)->toBe('Early cleanup 1');
+});
+
+test('the list shows the newest todos', function () {
+    $todo = Todo::factory()->create(['title' => 'Record the video']);
 
     $this->get('/todos')
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Todos/Index')->has('todos', 3));
+        ->assertInertia(fn (Assert $page) => $page->component('Todos/Index')
+            ->where('search', '')
+            ->has('todos', Todo::PAGE_SIZE)
+            ->where('todos.0.id', $todo->id));
+});
+
+test('todos can be searched by title', function () {
+    Todo::factory()->create(['title' => 'Record the video']);
+
+    $this->get('/todos?search=the+video')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('search', 'the video')
+            ->has('todos', 1)
+            ->where('todos.0.title', 'Record the video'));
+});
+
+test('a search shows the newest matching todos', function () {
+    $this->get('/todos?search=invoice')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('todos', Todo::PAGE_SIZE)
+            ->where('todos.0.title', 'Hard invoice 9997'));
 });
 
 test('a todo can be added', function () {
@@ -26,7 +52,7 @@ test('a todo can be added', function () {
 test('a todo needs a title', function () {
     $this->from('/todos')->post('/todos', ['title' => ''])->assertRedirect('/todos')->assertInvalid('title');
 
-    $this->assertDatabaseEmpty('todos');
+    $this->assertDatabaseCount('todos', Todo::SEED_COUNT);
 });
 
 test('a todo can be completed and reopened', function () {

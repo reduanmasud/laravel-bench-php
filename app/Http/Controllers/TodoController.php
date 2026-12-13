@@ -10,10 +10,18 @@ use Inertia\Response;
 
 class TodoController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $search = $request->query('search');
+        $search = is_string($search) ? trim($search) : '';
+
         return Inertia::render('Todos/Index', [
-            'todos' => Todo::query()->latest()->orderByDesc('id')->get(),
+            'search' => $search,
+            'todos' => Todo::query()
+                ->when($search !== '', fn ($query) => $query->where('title', 'like', "%{$search}%"))
+                ->orderByDesc('id')
+                ->limit(Todo::PAGE_SIZE)
+                ->get(),
         ]);
     }
 
