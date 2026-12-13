@@ -42,3 +42,5 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+/bench/pageload/node_modules
+/bench/results
